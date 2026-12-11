@@ -7644,7 +7644,7 @@ function _plAsk(name, from, to) {
   var exit = _PL_EXIT.indexOf(to) !== -1;
   if (exit) {
     if (!confirm('Move ' + name + ' to ' + to + '?\n\nThis will:\n• cancel unreleased commissions and claw back released ones\n' +
-      (to === 'Repatriated' ? '• waive the employer fee only if still inside the guarantee period\n' : (to === 'Backout' || to === 'Rejected') ? '• waive any pending employer fee\n' : '') + '• apply the country expense rule to this worker\'s expenses')) return null;
+      (to === 'Repatriated' ? '• waive the employer fee only if still inside the guarantee period\n' : (to === 'Backout' || to === 'Rejected') ? '• waive any pending employer fee\n' : '') + (to === 'Repatriated' ? '• inside the guarantee period: charge this worker\'s expenses to the agent by the country rule (after it: the agency keeps them)' : '• charge all of this worker\'s expenses to the agent'))) return null;
     var r = _askReason('Why is ' + name + ' being marked ' + to + '?'); return r ? { reason: r } : null;
   }
   if (ended) { var r2 = _askReason('Why is ' + name + ' being reopened from ' + from + '?'); return r2 ? { reason: r2 } : null; }
@@ -7718,6 +7718,9 @@ function _plAfterMove(uuid, d, to) {
   if (fx.waived_fees) msgs.push(fx.waived_fees + ' employer fee(s) waived');
   if (fx.kept_fee_pending) msgs.push('employer fee kept pending (after the guarantee period)');
   if (fx.fee_created) msgs.push('employer fee $' + fx.fee_created.fee_usd + ' raised');
+  if (fx.expenses && fx.expenses.charged) { msgs.push(fx.expenses.charged + ' expense(s) — ₱' + Number(fx.expenses.amount || 0).toLocaleString() + ' charged to the agent'); try { if (window._lastFetch) window._lastFetch['expenses'] = 0; } catch (e) {} }
+  else if (fx.expenses && fx.expenses.rule === 'after guarantee') msgs.push('after the guarantee period — expenses stay with the agency');
+  if (fx.expenses && fx.expenses.failed) msgs.push(fx.expenses.failed + ' expense(s) could not be charged — see Expenses');
   if (fx.complaint_created) msgs.push('complaint opened');
   if (d.commission_sync) msgs.push('commissions updated');
   toast('✅ ' + msgs.join(' · '), 'success');
